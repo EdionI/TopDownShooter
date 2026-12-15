@@ -1,0 +1,81 @@
+----------------------
+
+todo logic side:
+Knockback (done)
+obsticle/wall class (done)
+make zombies avoid walls and go for the player (done)
+scorekeeping (done)
+-
+graphics
+Start screen
+Pause screen
+make everything pretty
+--
+gameplay loop
+
+add waves and enemy spawning behaviors (done)
+add pickup spawns
+etc..
+
+
+
+
+
+
+
+
+
+
+TODO (Necessary)
+AMMO GATHERING/ ammo drops on the ground u can pick up to replenish most or all ammo (DONE)
+ENEMIES (~3 types, normal, runner, heavy) (done)
+WAVES
+ENEMY KNOCKBACK (DONE)
+POINT SYSTEM
+MAP
+GRAPHICS / UI
+PAUSE MENU
+START MENU
+(
+were looking for a (sketching like garphic style black and white / subject to change)
+this includes sprites for every variant of moving player,
+every weapon,
+every zombie/zombie type
+animations (moving / hitting / gettinghit / reloading?)
+good hud
+health bars on zombies
+)
+
+AFTER U DO THESE:
+ADD A PAUSE MENU / MAIN MENU
+In main menu u can select starting weapons/wave and whatever else is needed to make demo easier
+
+
+
+So after finishing all these add piercing cuz thats cool and easy
+and if u have time do more of the extra/optional ones
+If u dont dont,
+at the end start the documentation (WITH AI) and finish that.
+
+
+----------------------
+TODO (Extras/Optionals)
+
+Piercing/splash/ricochet bullet mechanics
+More weapons with special abilities (rpg/raygun dealing splash damage, sniper that pierces a lot of enemies)
+
+Rougelike game modifiers (1 hp/ faster game speed ...)
+Rougelike spells/cards that make (faster reload, glasscannon=less hp moredamage ...)
+Throwables (Granades / molotovs...)
+Utility (Mines/ Turrets / Walls / barrelss )
+Mystery Boxes for getting weapons with points cod style
+
+More zombie types, potentially some with cool abilities
+
+Different game modes (Protect the flag, Survival mode, waves,)
+
+AMBITIOUS YAPPING=
+Defend the homebase/city, evil robots and or zombie apocalypse or titans
+(modes being a whole new game on itself, becoming more of a menagment game building armies turrets defences/walls, protecting / feeding your civilians while trying to claim more area for farms and other resources, Or potentially something like AoT. Or potentially some type of war between robots and humans both having outposts and armies and defences, Or some automation aspects :) )
+
+--
