@@ -4,7 +4,7 @@ import java.awt.Rectangle;
 public class Player {
     double x;
     double y;
-    int size = 40;
+    int size = 50;
     double baseSpeed = 5;
     double health = 80;
     double maxHealth = 100;
@@ -18,7 +18,7 @@ public class Player {
 
         addWeapon("Pistol");
         addWeapon("Assault Rifle");
-        addWeapon("Paintball");
+
         equippedWeapon = weapons.getFirst();
     }
 

@@ -18,30 +18,30 @@ public class WeaponDB {
 
             case "Assault Rifle":
                 return new Weapon(
-                        "Assault Rifle", 35, 55,
+                        "Assault Rifle", 35, 60,
                         30, 7, 6.5,
-                        1,30, 120, 100,
+                        1,30, 160, 100,
                         2200, true
                 );
 
             case "Sniper":
                 return new Weapon(
                         "Sniper", 150, 70,
-                        45, 9, 0.1,
+                        25, 9, 0.1,
                         7,5, 20, 1200,
                         3000, false
                 );
             case "Cannon":
                 return new Weapon(
-                        "Cannon", 25, 75,
-                        25, 18, 2.0,
-                        60, 3, 15, 1500,
+                        "Cannon", 90, 75,
+                        10, 18, 2.0,
+                        60, 1, 15, 2000,
                         3500, false
                 );
             case "Paintball":
                 return new Weapon(
-                        "Paintball", 3, 55,
-                        40, 7, 2.5,
+                        "Paintball", 4, 60,
+                        20, 7, 2.5,
                         1,500, 999, 10,
                         200, true
                 );

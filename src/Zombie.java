@@ -8,6 +8,8 @@ public class Zombie {
     int size;
     double speed;
     double weight;
+    int model;
+    double angle = 0;
 
     double health;
     double maxHealth;
@@ -32,7 +34,11 @@ public class Zombie {
         this.size = size;
         this.speed = speed;
         this.weight = weight;
-
+        if (Math.random() < 0.5) {
+            this.model = 1;
+        } else {
+            this.model = 2;
+        }
         this.maxHealth = maxHealth;
         this.health = maxHealth;
         this.damage = damage;
@@ -74,6 +80,10 @@ public class Zombie {
 
         double dx = direction[0];
         double dy = direction[1];
+
+        if (dx != 0 || dy != 0) {
+            angle = Math.atan2(dy, dx);
+        }
 
         // Normal movement + temporary knockback movement
                 x += dx * speed + knockbackX;

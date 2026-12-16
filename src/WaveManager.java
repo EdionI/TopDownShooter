@@ -91,8 +91,13 @@ public class WaveManager {
                 continue;
             }
             // Reject if a bigger zombie tries to spawn outside map
-            if (z.x + z.size > navigationGrid.columns * cellSize ||
-                    z.y + z.size > navigationGrid.rows * cellSize) {
+
+            int padding = 15;
+            if (z.x + z.size + padding > navigationGrid.columns * cellSize ||
+                    z.y + z.size + padding > navigationGrid.rows * cellSize ||
+                    z.x - padding < 0 ||
+                    z.y - padding < 0) {
+
                 continue;
             }
 

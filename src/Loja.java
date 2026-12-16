@@ -38,6 +38,10 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
     BufferedImage mapImage;
     HashMap<String, BufferedImage> pickupImages = new HashMap<>();
     HashMap<String, BufferedImage> uiImages = new HashMap<>();
+    HashMap<String, BufferedImage> humanoids = new HashMap<>();
+    HashMap<String, BufferedImage> equipped = new HashMap<>();
+    HashMap<String, BufferedImage> weapons = new HashMap<>();
+
     private Font hudFont;
 
 
@@ -45,28 +49,16 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
     Timer timer;
 
     Loja() {
+        readImages();
         setBackground(Color.DARK_GRAY);
         setFocusable(true);
         addKeyListener(this);
         addMouseMotionListener(this);
         addMouseListener(this);
         addMouseWheelListener(this);
+        setCursor(Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR));
 
-        try {
-            mapImage = ImageIO.read(new File("assets/map.png"));
 
-            pickupImages.put("ammo", ImageIO.read(new File("assets/ammo.png")));
-            pickupImages.put("medkit", ImageIO.read(new File("assets/medkit.png")));
-            pickupImages.put("weapon", ImageIO.read(new File("assets/weapon.png")));
-
-            uiImages.put("pointsBack",ImageIO.read(new File("assets/pointsBack.png")));
-            uiImages.put("waveBack",ImageIO.read(new File("assets/waveBack.png")));
-            uiImages.put("weaponBack",ImageIO.read(new File("assets/weaponBack.png")));
-            uiImages.put("healthBack",ImageIO.read(new File("assets/healthBack.png")));
-
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
 
         try {
             hudFont = Font.createFont(
@@ -121,22 +113,33 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
     public void paintComponent(Graphics g) {
         super.paintComponent(g);
 
-        drawWorld(g);
-
-        if (toggleNavView){
-            drawObstacles(g);
-            drawNavTest(g);
+        if (player.health <= 0){
+            g.setColor(Color.BLACK);
+            g.fillRect(0,0,2000,2000);
+            g.setColor(new Color(170, 0, 0));
+            g.setFont(new Font("Serif", Font.BOLD, 80));
+            g.drawString("YOU DIED", 400, 500);
         }
+        else {
 
-        drawWeapon(g);
-        drawPlayer(g);
-        drawBullets(g);
+            drawWorld(g);
 
-        drawPickups(g);
-        drawZombies(g);
+            if (toggleNavView) {
+                drawObstacles(g);
+                drawNavTest(g);
+            }
 
-        drawHUD(g);
 
+            drawBullets(g);
+
+            drawPickups(g);
+            drawZombies(g);
+            drawWeapon(g);
+            drawPlayer(g);
+
+            drawHUD(g);
+
+        }
     }
 
 
@@ -610,13 +613,47 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
     }
 
     private void drawPlayer(Graphics g) {
-        g.setColor(Color.black);
-        g.fillOval(
-                (int) (player.x - cameraX),
-                (int) (player.y - cameraY),
-                player.size,
-                player.size
+//        g.setColor(Color.black);
+//        g.fillOval(
+//                (int) (player.x - cameraX),
+//                (int) (player.y - cameraY),
+//                player.size,
+//                player.size
+//        );
+
+        Graphics2D g2 = (Graphics2D) g.create();
+
+        double centerX = player.getCenterX() - cameraX;
+        double centerY = player.getCenterY() - cameraY;
+
+        double dx = mouseX - centerX;
+        double dy = mouseY - centerY;
+
+        double angle = Math.atan2(dy, dx);
+
+        g2.translate(centerX, centerY);
+        g2.rotate(angle);
+        int renderSize = (int) (player.size * 3);
+
+        String spriteName = "player-" + player.equippedWeapon.name
+                .toLowerCase()
+                .replace(" ", "-");
+
+        g2.drawImage(
+                equipped.get(spriteName),
+                -renderSize / 2,
+                -renderSize / 2,
+                renderSize,
+                renderSize,
+                null
         );
+
+        g2.dispose();
+
+
+
+
+
     }
 
     private void drawBullets(Graphics g) {
@@ -632,6 +669,8 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
     }
 
     private void drawWeapon(Graphics g) {
+        Graphics2D g2 = (Graphics2D) g.create();
+
         double playerCenterX = player.getCenterX() - cameraX;
         double playerCenterY = player.getCenterY() - cameraY;
 
@@ -669,6 +708,23 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
         g.setFont(hudFont.deriveFont(24f));
 
         g.setColor(new Color(242, 229, 203));
+
+        if (player.equippedWeapon.reloading) {
+
+            Weapon w = player.equippedWeapon;
+
+            double elapsedTime = System.currentTimeMillis() - w.reloadStartTime;
+            double progress = elapsedTime / w.reloadTime;
+
+            int barWidth = 50;
+            int filledWidth = (int) (barWidth * progress);
+
+            g.setColor(Color.GRAY);
+            g.fillRect(mouseX - 25, mouseY + 20, barWidth, 6);
+
+            g.setColor(Color.WHITE);
+            g.fillRect(mouseX - 25, mouseY + 20, filledWidth, 6);
+        }
 
         //WEAPON
 
@@ -784,12 +840,33 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
         g.setColor(Color.darkGray);
 
         for (Zombie z : zombies) {
-            g.fillOval(
-                    (int) (z.x - cameraX),
-                    (int) (z.y - cameraY),
-                    z.size,
-                    z.size
+//            g.fillOval(
+//                    (int) (z.x - cameraX),
+//                    (int) (z.y - cameraY),
+//                    z.size,
+//                    z.size
+//            );
+            Graphics2D g2 = (Graphics2D) g.create();
+
+            int renderSize = (int) (z.size * 1.5);
+
+            g2.translate(
+                    z.getCenterX() - cameraX,
+                    z.getCenterY() - cameraY
             );
+
+            g2.rotate(z.angle);
+
+            g2.drawImage(
+                    humanoids.get(z.name + z.model),
+                    -renderSize / 2,
+                    -renderSize / 2,
+                    renderSize,
+                    renderSize,
+                    null
+            );
+
+            g2.dispose();
         }
 
     }
@@ -821,7 +898,7 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
                         navigationGrid.cellSize
                 );
                 g.setColor(Color.cyan);
-                g.setFont(new Font("Monospaced", Font.PLAIN, 8));
+
 
                 double dx = navigationGrid.directionX[i][j];
                 double dy = navigationGrid.directionY[i][j];
@@ -950,6 +1027,50 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
         } else {
             pickups.add(new Pickup(x, y, "weapon"));
 
+        }
+    }
+
+    private void readImages(){
+        try {
+            mapImage = ImageIO.read(new File("assets/map.png"));
+
+            //pickupables
+            pickupImages.put("ammo", ImageIO.read(new File("assets/ammo.png")));
+            pickupImages.put("medkit", ImageIO.read(new File("assets/medkit.png")));
+            pickupImages.put("weapon", ImageIO.read(new File("assets/weapon.png")));
+
+            //ui
+            uiImages.put("pointsBack",ImageIO.read(new File("assets/pointsBack.png")));
+            uiImages.put("waveBack",ImageIO.read(new File("assets/waveBack.png")));
+            uiImages.put("weaponBack",ImageIO.read(new File("assets/weaponBack.png")));
+            uiImages.put("healthBack",ImageIO.read(new File("assets/healthBack.png")));
+
+            //entities
+            humanoids.put("heavy1", ImageIO.read(new File("assets/entities/heavy1.png")));
+            humanoids.put("heavy2", ImageIO.read(new File("assets/entities/heavy2.png")));
+            humanoids.put("normal1", ImageIO.read(new File("assets/entities/normal1.png")));
+            humanoids.put("normal2", ImageIO.read(new File("assets/entities/normal2.png")));
+            humanoids.put("player", ImageIO.read(new File("assets/entities/player.png")));
+            humanoids.put("runner1", ImageIO.read(new File("assets/entities/runner1.png")));
+            humanoids.put("runner2", ImageIO.read(new File("assets/entities/runner2.png")));
+
+            // equipped
+            equipped.put("player-assault-rifle", ImageIO.read(new File("assets/equipped/player-assault-rifle.png")));
+            equipped.put("player-cannon", ImageIO.read(new File("assets/equipped/player-cannon.png")));
+            equipped.put("player-paintball", ImageIO.read(new File("assets/equipped/player-paintball.png")));
+            equipped.put("player-pistol", ImageIO.read(new File("assets/equipped/player-pistol.png")));
+            equipped.put("player-sniper", ImageIO.read(new File("assets/equipped/player-sniper.png")));
+
+            // weapons
+            weapons.put("assault-rifle", ImageIO.read(new File("assets/weapons/assault-rifle.png")));
+            weapons.put("cannon", ImageIO.read(new File("assets/weapons/cannon.png")));
+            weapons.put("paintball", ImageIO.read(new File("assets/weapons/paintball.png")));
+            weapons.put("pistol", ImageIO.read(new File("assets/weapons/pistol.png")));
+            weapons.put("sniper", ImageIO.read(new File("assets/weapons/sniper.png")));
+
+
+        } catch (IOException e) {
+            e.printStackTrace();
         }
     }
 
