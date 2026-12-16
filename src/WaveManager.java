@@ -21,11 +21,11 @@ public class WaveManager {
         this.difficulty = difficulty;
         waveActive = true;
         zombiesToSpawn = waveNumber * difficulty * 5;
-        spawnDelay = 1000 / difficulty;
+        spawnDelay = 3000 / difficulty;
 
     }
 
-    public void update(ArrayList<Zombie> zombies, NavigationGrid navigationGrid, Rectangle cameraView) {
+    public void update(ArrayList<Zombie> zombies, NavigationGrid navigationGrid, Rectangle cameraView, Runnable onNewWave) {
         if (waveActive) {
 
             if (System.currentTimeMillis() - lastSpawnTime < spawnDelay) {
@@ -62,6 +62,7 @@ public class WaveManager {
             waveActive = true;
             waveNumber++;
             zombiesToSpawn += waveNumber * difficulty * 5;
+            onNewWave.run();
         }
     }
 
@@ -80,6 +81,7 @@ public class WaveManager {
                 continue;
             }
 
+
             Zombie z = ZombieDB.spawnZombie(
                     name, cellX * cellSize, cellY * cellSize
             );
@@ -88,6 +90,12 @@ public class WaveManager {
             if (cameraView.intersects(z.getBounds())) {
                 continue;
             }
+            // Reject if a bigger zombie tries to spawn outside map
+            if (z.x + z.size > navigationGrid.columns * cellSize ||
+                    z.y + z.size > navigationGrid.rows * cellSize) {
+                continue;
+            }
+
 
             return z;
         }
@@ -95,4 +103,5 @@ public class WaveManager {
 
 
     }
+
 }

@@ -1,4 +1,9 @@
+import java.util.ArrayList;
+
 public class WeaponDB {
+    static String[] weaponNames = {
+            "Pistol", "Assault Rifle", "Sniper", "Cannon", "Paintball"
+    };
 
     public static Weapon getWeapon(String id) {
 
@@ -37,7 +42,7 @@ public class WeaponDB {
                 return new Weapon(
                         "Paintball", 3, 55,
                         40, 7, 2.5,
-                        1,500, 6000, 10,
+                        1,500, 999, 10,
                         200, true
                 );
 
@@ -46,4 +51,31 @@ public class WeaponDB {
                 throw new IllegalArgumentException("Unknown weapon: " + id);
         }
     }
+
+    public static String getRandomWeapon(Player player){
+        ArrayList<String> availableWeapons = new ArrayList<>();
+
+        for (String name : weaponNames) {
+            boolean owned = false;
+
+            for (Weapon w : player.weapons) {
+                if (w.name.equals(name)) {
+                    owned = true;
+                    break;
+                }
+            }
+
+            if (!owned) {
+                availableWeapons.add(name);
+            }
+        }
+        if (availableWeapons.isEmpty()) {
+            return null;
+        }
+
+        int index = (int) (Math.random() * availableWeapons.size());
+
+        return availableWeapons.get(index);
+    }
+
 }

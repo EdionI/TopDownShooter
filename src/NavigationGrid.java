@@ -37,6 +37,11 @@ public class NavigationGrid {
         int cellX = (int) Math.floor(x/cellSize);
         int cellY = (int) Math.floor(y/cellSize);
 
+        if (cellX < 0 || cellX >= columns ||
+                cellY < 0 || cellY >= rows) {
+            return new double[]{0, 0};
+        }
+
         return new double[]{directionX[cellX][cellY], directionY[cellX][cellY]};
 
     }
@@ -83,10 +88,6 @@ public class NavigationGrid {
                 directionY[x][y] = 0;
             }
         }
-
-
-
-
 
         if (gridX < 0 || gridX >= columns ||
                 gridY < 0 || gridY >= rows) {

@@ -10,6 +10,18 @@ public class Pickup {
         this.x = x;
         this.y = y;
         this.type = type;
+
+        switch(type){
+            case "ammo":
+                size = 44;
+                break;
+            case"medkit":
+                size = 44;
+                break;
+            case"weapon":
+                size = 64;
+                break;
+        }
     }
 
     public Rectangle getBounds() {
@@ -21,10 +33,18 @@ public class Pickup {
             case "ammo":
                 player.replenishAmmo();
                 break;
-            case"health":
+            case"medkit":
                 player.heal(player.maxHealth*0.7);
                 break;
+            case"weapon":
+                String w = WeaponDB.getRandomWeapon(player);
+                if(w != null){
+                    player.addWeapon(w);
+                }
+
+                break;
             }
+
     }
 
 

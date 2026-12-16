@@ -69,6 +69,9 @@ public class Player {
 
     public void dealDamage(double amount){
         health -= amount;
+        if (health < 0 ){
+            health = 0;
+        }
     }
 
 }

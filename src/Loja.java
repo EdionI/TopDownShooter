@@ -3,6 +3,12 @@ import java.awt.event.*;
 import javax.swing.*;
 import java.util.ArrayList;
 
+import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
+import java.io.File;
+import java.io.IOException;
+import java.util.HashMap;
+
 public class Loja extends JPanel implements KeyListener, ActionListener, MouseMotionListener, MouseListener, MouseWheelListener {
 
     boolean movingUp = false;
@@ -10,6 +16,7 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
     boolean movingDown = false;
     boolean movingLeft = false;
     boolean shooting = false;
+    boolean toggleNavView = false;
     int worldWidth = 3000;
     int worldHeight = 2400;
     NavigationGrid navigationGrid = new NavigationGrid(worldWidth,worldHeight);
@@ -18,12 +25,20 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
     int mouseX = 0;
     int mouseY = 0;
     int points = 0;
+    int pickupLimit = 10;
+    double pickupSpawnOdds = 0.1;
     Player player = new Player(1000, 800);
     ArrayList<Bullet> bullets = new ArrayList<>();
     ArrayList<Pickup> pickups = new ArrayList<>();
     ArrayList<Zombie> zombies = new ArrayList<>();
     ArrayList<Obstacle> obstacles = new ArrayList<>();
     WaveManager waveManager = new WaveManager(1,2);
+
+
+    BufferedImage mapImage;
+    HashMap<String, BufferedImage> pickupImages = new HashMap<>();
+    HashMap<String, BufferedImage> uiImages = new HashMap<>();
+    private Font hudFont;
 
 
 
@@ -37,18 +52,43 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
         addMouseListener(this);
         addMouseWheelListener(this);
 
-        pickups.add(new Pickup(1500, 1200, "ammo"));
-        pickups.add(new Pickup(800, 600, "health"));
-        pickups.add(new Pickup(2000, 1800, "ammo"));
+        try {
+            mapImage = ImageIO.read(new File("assets/map.png"));
+
+            pickupImages.put("ammo", ImageIO.read(new File("assets/ammo.png")));
+            pickupImages.put("medkit", ImageIO.read(new File("assets/medkit.png")));
+            pickupImages.put("weapon", ImageIO.read(new File("assets/weapon.png")));
+
+            uiImages.put("pointsBack",ImageIO.read(new File("assets/pointsBack.png")));
+            uiImages.put("waveBack",ImageIO.read(new File("assets/waveBack.png")));
+            uiImages.put("weaponBack",ImageIO.read(new File("assets/weaponBack.png")));
+            uiImages.put("healthBack",ImageIO.read(new File("assets/healthBack.png")));
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+
+        try {
+            hudFont = Font.createFont(
+                    Font.TRUETYPE_FONT,
+                    new File("assets/fonts/Oswald-Bold.ttf")
+            );
+        } catch (IOException | FontFormatException e) {
+            hudFont = new Font("Arial", Font.BOLD, 24);
+        }
+
+//        pickups.add(new Pickup(2200, 1800, "weapon"));
+//        pickups.add(new Pickup(2100, 1800, "medkit"));
+//        pickups.add(new Pickup(2000, 1800, "ammo"));
 
 //        zombies.add(ZombieDB.spawnZombie("normal", 1300, 900));
 //        zombies.add(ZombieDB.spawnZombie("runner", 1000, 900));
 //        zombies.add(ZombieDB.spawnZombie("heavy", 1300, 1900));
 
+        worldBuilder();
 
-
-        obstacles.add(new Obstacle(450, 800, 150, 350));
-        obstacles.add(new Obstacle(132, 364, 260, 150));
+        //obstacles.add(new Obstacle(450, 800, 150, 350));
+        //obstacles.add(new Obstacle(132, 364, 260, 150));
 
         navigationGrid.updateBlockedCells(obstacles);
         navigationGrid.updateWeights(obstacles);
@@ -81,11 +121,13 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
     public void paintComponent(Graphics g) {
         super.paintComponent(g);
 
-
-
-        drawObstacles(g);
         drawWorld(g);
-        drawNavTest(g);
+
+        if (toggleNavView){
+            drawObstacles(g);
+            drawNavTest(g);
+        }
+
         drawWeapon(g);
         drawPlayer(g);
         drawBullets(g);
@@ -118,6 +160,9 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
 
         if (e.getKeyCode() == KeyEvent.VK_R) {
             player.equippedWeapon.reload();
+        }
+        if (e.getKeyCode() == KeyEvent.VK_O){
+            toggleNavView = !toggleNavView;
         }
     }
 
@@ -201,7 +246,7 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
 
     public static void main(String[] args) {
 
-        JFrame dritarja = new JFrame("Zombie Survival");
+        JFrame dritarja = new JFrame("TopDown Shooter");
 
         Loja loja = new Loja();
 
@@ -331,7 +376,6 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
 
             }
 
-
         }
 
     }
@@ -362,6 +406,12 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
 
             if (z.health <= 0) {
                 points += z.points;
+
+                double random = Math.random();
+                if (random < pickupSpawnOdds) {
+                    System.out.println("spawnedPickup");
+                    spawnRandomPickup(z.x, z.y);
+                }
                 zombies.remove(i);
 
             } else {
@@ -369,6 +419,23 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
                 double oldY = z.y;
                 z.move(navigationGrid);
                 resolveZombieCollisions(z);
+
+                if (z.x < 0) {
+                    z.x = 0;
+                }
+
+                if (z.x > worldWidth - z.size) {
+                    z.x = worldWidth - z.size;
+                }
+
+                if (z.y < 0) {
+                    z.y = 0;
+                }
+
+                if (z.y > worldHeight - z.size) {
+                    z.y = worldHeight - z.size;
+                }
+
                 if (checkObsticleCollision(z.getBounds()) != null){
                     z.x = oldX;
                     z.y = oldY;
@@ -387,7 +454,7 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
                 getWidth(),
                 getHeight()
         );
-        waveManager.update(zombies,navigationGrid, cameraView);
+        waveManager.update(zombies,navigationGrid, cameraView, () -> spawnPickup("weapon"));
 
     }
 
@@ -511,6 +578,15 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
     }
 
     private void drawWorld(Graphics g) {
+
+
+        g.drawImage(
+                mapImage,
+                (int) -cameraX,
+                (int) -cameraY,
+                null
+        );
+
 //        g.setColor(Color.GRAY);
 //        for (int x = 0; x <= worldWidth; x += 20) {
 //            g.drawLine(
@@ -534,7 +610,7 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
     }
 
     private void drawPlayer(Graphics g) {
-        g.setColor(Color.orange);
+        g.setColor(Color.black);
         g.fillOval(
                 (int) (player.x - cameraX),
                 (int) (player.y - cameraY),
@@ -544,7 +620,7 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
     }
 
     private void drawBullets(Graphics g) {
-        g.setColor(Color.ORANGE);
+        g.setColor(Color.yellow);
         for (Bullet bullet : bullets) {
             g.fillOval(
                     (int) (bullet.x - cameraX - bullet.size / 2.0),
@@ -589,69 +665,123 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
 //        );
 
         g.setColor(Color.WHITE);
-        g.setFont(new Font("Arial", Font.BOLD, 24));
+
+        g.setFont(hudFont.deriveFont(24f));
+
+        g.setColor(new Color(242, 229, 203));
+
+        //WEAPON
+
+
+        g.drawImage(
+                uiImages.get("weaponBack"),
+                850,
+                780,
+                null
+        );
 
         if (player.equippedWeapon.reloading) {
             g.drawString(
                     "RELOADING",
-                    50,
-                    80);
+                    1000,
+                    870);
         } else {
+            g.setFont(hudFont.deriveFont(44f));
             g.drawString(
-                    "AMMO: " + player.equippedWeapon.currentAmmo + "/" + player.equippedWeapon.reserveAmmo,
-                    50,
-                    80
+
+                    player.equippedWeapon.currentAmmo    + "/" + player.equippedWeapon.reserveAmmo,
+                    1000,
+                    870
             );
+            g.setFont(hudFont.deriveFont(28f));
         }
+        g.setFont(hudFont.deriveFont(24f));
         g.drawString(
-                player.equippedWeapon.name,
-                50,
-                50);
-
-        g.drawString(
-                "HEALTH: " + player.health,
-                50,
-                900);
-
-        g.drawString(
-                "POINTS: " + points,
+                player.equippedWeapon.name.toUpperCase(),
                 1000,
-                50);
+                830);
+
+
+        //HEALTH
+        g.setColor(new Color(242, 229, 203));
+        g.drawImage(
+                uiImages.get("healthBack"),
+                20,
+                780,
+                null
+        );
+        g.setFont(hudFont.deriveFont(40f));
+
+        g.drawString(
+                (int) player.health + "/" + (int) player.maxHealth,
+                110,
+                855);
+
+
+        //POINTS
+        g.setColor(new Color(242, 229, 203));
+
+        g.drawImage(
+                uiImages.get("pointsBack"),
+                20,
+                20,
+                null
+        );
+        g.setFont(hudFont.deriveFont(28f));
+
+        g.drawString(
+                "POINTS",
+                90,
+                71);
+
+        g.setFont(hudFont.deriveFont(40f));
+
+        g.drawString(
+                "" + points,
+                183,
+                74);
+
+        //WAVE
+
+        g.drawImage(
+                uiImages.get("waveBack"),
+                940,
+                20,
+                null
+        );
+
+        g.setFont(hudFont.deriveFont(46f));
+
         g.drawString(
                 "WAVE: " + waveManager.waveNumber,
-                1000,
-                200);
+                975,
+                85);
+        g.setFont(hudFont.deriveFont(30f));
         g.drawString(
-                "Zombies Left: " + zombies.size(),
-                1000,
-                300);
+                zombies.size() + " LEFT" ,
+                1015,
+                143);
     }
 
     private void drawPickups(Graphics g) {
 
 
         for (Pickup p : pickups) {
-            switch (p.type) {
-                case "ammo":
-                    g.setColor(Color.GREEN);
-                    break;
-                case "health":
-                    g.setColor(Color.red);
-                    break;
-            }
-
-
-            g.fillRect(
+            g.drawImage(
+                    pickupImages.get(p.type),
                     (int) (p.x - cameraX),
                     (int) (p.y - cameraY),
                     p.size,
-                    p.size);
+                    p.size,
+                    null
+            );
+
         }
 
     }
 
     private void drawZombies(Graphics g) {
-        g.setColor(Color.GREEN);
+        g.setColor(Color.darkGray);
 
         for (Zombie z : zombies) {
             g.fillOval(
@@ -672,16 +802,16 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
     }
 
     private void drawNavTest(Graphics g){
-        g.setColor(Color.gray);
+        g.setColor(Color.red);
         for (int i = 0; i< navigationGrid.columns; i++){
             for (int j = 0; j< navigationGrid.rows; j++){
 
                 double centerX = i * navigationGrid.cellSize + navigationGrid.cellSize / 2.0 - cameraX;
 
                 double centerY = j * navigationGrid.cellSize + navigationGrid.cellSize / 2.0 - cameraY;
-                g.setColor(Color.gray);
+                g.setColor(Color.yellow);
                 if(navigationGrid.blocked[i][j]){
-                    g.setColor(Color.orange);
+                    g.setColor(Color.red);
                 }
 
                 g.drawRect(
@@ -690,7 +820,7 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
                         navigationGrid.cellSize,
                         navigationGrid.cellSize
                 );
-                g.setColor(Color.gray);
+                g.setColor(Color.cyan);
                 g.setFont(new Font("Monospaced", Font.PLAIN, 8));
 
                 double dx = navigationGrid.directionX[i][j];
@@ -702,6 +832,7 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
                         (int) (centerX + dx * lineLength),
                         (int) (centerY + dy * lineLength)
                 );
+
                 g.fillOval(
                         (int)(centerX + dx * lineLength) - 1,
                         (int)(centerY + dy * lineLength) - 1,
@@ -757,6 +888,240 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
             }
         }
         return null;
+    }
+
+    private void spawnPickup(String type) {
+        if (pickups.size() >= pickupLimit){
+            return;
+        }
+
+        for (int i = 0; i < 500; i++) {
+
+            int cellX = (int) (Math.random() * navigationGrid.columns);
+            int cellY = (int) (Math.random() * navigationGrid.rows);
+
+            if (navigationGrid.blocked[cellX][cellY] ||
+                    navigationGrid.weight[cellX][cellY] != 2.0 ||
+                    Double.isInfinite(navigationGrid.cost[cellX][cellY])) {
+                continue;
+            }
+
+            double x = cellX * navigationGrid.cellSize;
+            double y = cellY * navigationGrid.cellSize;
+
+            Pickup p = new Pickup(x, y, type);
+
+
+            if (checkObsticleCollision(p.getBounds()) != null ||
+                    p.x + p.size > worldWidth ||
+                    p.y + p.size > worldHeight ||
+                    p.getBounds().intersects(player.getBounds())){
+                continue;
+            }
+
+
+            boolean overlapping = false;
+
+            for (Pickup other : pickups) {
+                if (p.getBounds().intersects(other.getBounds())) {
+                    overlapping = true;
+                    break;
+                }
+            }
+
+            if (overlapping) {
+                continue;
+            }
+
+            pickups.add(p);
+            return;
+        }
+    }
+
+    private void spawnRandomPickup(double x ,double y) {
+        double random = Math.random();
+
+        if (random < 0.65) {
+            pickups.add(new Pickup(x, y, "ammo"));
+
+        } else if (random < 0.97) {
+            pickups.add(new Pickup(x, y, "medkit"));
+
+        } else {
+            pickups.add(new Pickup(x, y, "weapon"));
+
+        }
+    }
+
+    private void worldBuilder() {
+        // World pixels, snapped to the 25 px navigation grid of assets/map.png.
+        // North fence and the narrow strip behind the depot
+        obstacles.add(new Obstacle(175, 0, 800, 25));
+        obstacles.add(new Obstacle(175, 25, 800, 50));
+
+        // Curved fence from the gatehouse to the tram tracks
+        obstacles.add(new Obstacle(1225, 75, 25, 75));
+        obstacles.add(new Obstacle(1250, 125, 25, 50));
+        obstacles.add(new Obstacle(1275, 125, 25, 75));
+        obstacles.add(new Obstacle(1300, 175, 25, 75));
+        obstacles.add(new Obstacle(1325, 200, 25, 100));
+        obstacles.add(new Obstacle(1350, 275, 25, 75));
+        obstacles.add(new Obstacle(1375, 300, 25, 125));
+        obstacles.add(new Obstacle(1400, 400, 25, 125));
+        obstacles.add(new Obstacle(1425, 475, 25, 300));
+        obstacles.add(new Obstacle(1400, 750, 25, 75));
+        obstacles.add(new Obstacle(1375, 800, 25, 50));
+        obstacles.add(new Obstacle(1350, 825, 25, 50));
+        obstacles.add(new Obstacle(1325, 850, 25, 50));
+        obstacles.add(new Obstacle(1275, 875, 50, 50));
+
+        // Tram depot, loading bays and parked tram
+        obstacles.add(new Obstacle(0, 0, 175, 525));
+        obstacles.add(new Obstacle(0, 525, 100, 200));
+        obstacles.add(new Obstacle(100, 625, 75, 50));
+        obstacles.add(new Obstacle(175, 75, 650, 475));
+        obstacles.add(new Obstacle(825, 100, 100, 400));
+        obstacles.add(new Obstacle(925, 125, 100, 400));
+        obstacles.add(new Obstacle(1025, 375, 25, 150));
+        obstacles.add(new Obstacle(925, 525, 50, 50));
+        obstacles.add(new Obstacle(975, 0, 200, 125));
+        obstacles.add(new Obstacle(1175, 50, 50, 75));
+        obstacles.add(new Obstacle(1200, 400, 75, 350));
+        obstacles.add(new Obstacle(825, 75, 150, 25));
+        obstacles.add(new Obstacle(925, 100, 50, 25));
+        obstacles.add(new Obstacle(1175, 0, 50, 50));
+
+        // Freight stacked south of the depot
+        obstacles.add(new Obstacle(250, 650, 100, 50));
+        obstacles.add(new Obstacle(300, 700, 50, 25));
+        obstacles.add(new Obstacle(350, 650, 125, 125));
+        obstacles.add(new Obstacle(475, 725, 25, 50));
+
+        // Market buildings and awnings along the north edge
+        obstacles.add(new Obstacle(1425, 0, 100, 75));
+        obstacles.add(new Obstacle(1500, 75, 25, 250));
+        obstacles.add(new Obstacle(1525, 0, 225, 400));
+        obstacles.add(new Obstacle(1575, 400, 175, 25));
+        obstacles.add(new Obstacle(1625, 425, 150, 150));
+        obstacles.add(new Obstacle(1700, 575, 75, 125));
+        obstacles.add(new Obstacle(1750, 0, 150, 600));
+        obstacles.add(new Obstacle(1900, 0, 50, 575));
+        obstacles.add(new Obstacle(1950, 0, 50, 550));
+        obstacles.add(new Obstacle(2000, 0, 25, 525));
+        obstacles.add(new Obstacle(2025, 0, 50, 500));
+        obstacles.add(new Obstacle(2075, 0, 50, 475));
+        obstacles.add(new Obstacle(2125, 0, 50, 450));
+        obstacles.add(new Obstacle(2175, 0, 75, 425));
+        obstacles.add(new Obstacle(2250, 0, 50, 375));
+        obstacles.add(new Obstacle(2300, 0, 50, 350));
+        obstacles.add(new Obstacle(2350, 0, 475, 325));
+        obstacles.add(new Obstacle(2825, 0, 175, 300));
+        obstacles.add(new Obstacle(2825, 300, 175, 200));
+        obstacles.add(new Obstacle(2900, 500, 100, 125));
+        obstacles.add(new Obstacle(2850, 625, 150, 50));
+        obstacles.add(new Obstacle(2825, 675, 175, 150));
+        obstacles.add(new Obstacle(2850, 825, 150, 50));
+        obstacles.add(new Obstacle(2925, 875, 75, 25));
+        obstacles.add(new Obstacle(1775, 600, 125, 25));
+
+        // Octagonal pavilion
+        obstacles.add(new Obstacle(2475, 400, 125, 25));
+        obstacles.add(new Obstacle(2450, 425, 175, 25));
+        obstacles.add(new Obstacle(2425, 450, 225, 25));
+        obstacles.add(new Obstacle(2400, 475, 275, 150));
+        obstacles.add(new Obstacle(2425, 625, 225, 25));
+        obstacles.add(new Obstacle(2450, 650, 175, 25));
+        obstacles.add(new Obstacle(2475, 675, 125, 25));
+
+        // West alley, fallen trees and workshops
+        obstacles.add(new Obstacle(0, 875, 75, 25));
+        obstacles.add(new Obstacle(0, 900, 250, 25));
+        obstacles.add(new Obstacle(0, 925, 350, 200));
+        obstacles.add(new Obstacle(350, 1000, 50, 125));
+        obstacles.add(new Obstacle(0, 1125, 275, 175));
+        obstacles.add(new Obstacle(0, 1300, 300, 50));
+        obstacles.add(new Obstacle(0, 1350, 175, 525));
+        obstacles.add(new Obstacle(0, 1875, 275, 75));
+        obstacles.add(new Obstacle(0, 1950, 275, 100));
+        obstacles.add(new Obstacle(0, 2050, 300, 150));
+
+        // Angled workshop on the north side of the tow yard
+        obstacles.add(new Obstacle(450, 1250, 50, 100));
+        obstacles.add(new Obstacle(500, 1200, 50, 150));
+        obstacles.add(new Obstacle(550, 1150, 50, 200));
+        obstacles.add(new Obstacle(600, 1125, 50, 225));
+        obstacles.add(new Obstacle(650, 1100, 50, 200));
+        obstacles.add(new Obstacle(700, 1100, 50, 200));
+        obstacles.add(new Obstacle(750, 1075, 50, 200));
+        obstacles.add(new Obstacle(800, 1125, 25, 125));
+        obstacles.add(new Obstacle(825, 1175, 25, 75));
+        obstacles.add(new Obstacle(600, 1075, 50, 50));
+
+        // Tow yard, truck and concrete barriers
+        obstacles.add(new Obstacle(175, 1350, 425, 100));
+        obstacles.add(new Obstacle(300, 1325, 25, 25));
+        obstacles.add(new Obstacle(175, 1450, 525, 150));
+        obstacles.add(new Obstacle(175, 1600, 175, 275));
+        obstacles.add(new Obstacle(350, 1800, 25, 75));
+        obstacles.add(new Obstacle(350, 1950, 175, 100));
+        obstacles.add(new Obstacle(425, 2050, 100, 75));
+        obstacles.add(new Obstacle(500, 2125, 75, 25));
+        obstacles.add(new Obstacle(575, 2150, 75, 50));
+
+        // Southwest rooftops and tree line
+        obstacles.add(new Obstacle(0, 2200, 325, 200));
+        obstacles.add(new Obstacle(325, 2225, 75, 175));
+        obstacles.add(new Obstacle(400, 2250, 75, 150));
+        obstacles.add(new Obstacle(475, 2275, 75, 125));
+        obstacles.add(new Obstacle(550, 2300, 150, 100));
+        obstacles.add(new Obstacle(700, 2325, 125, 75));
+
+        // Row of buildings between the tow yard and parking lot
+        obstacles.add(new Obstacle(1050, 1275, 50, 50));
+        obstacles.add(new Obstacle(1050, 1325, 125, 50));
+        obstacles.add(new Obstacle(1025, 1375, 250, 75));
+        obstacles.add(new Obstacle(1000, 1450, 250, 75));
+        obstacles.add(new Obstacle(975, 1525, 250, 125));
+        obstacles.add(new Obstacle(975, 1650, 225, 75));
+        obstacles.add(new Obstacle(950, 1725, 225, 50));
+        obstacles.add(new Obstacle(850, 1750, 100, 50));
+        obstacles.add(new Obstacle(850, 1775, 225, 150));
+        obstacles.add(new Obstacle(775, 1850, 75, 75));
+        obstacles.add(new Obstacle(775, 1925, 275, 75));
+        obstacles.add(new Obstacle(775, 2000, 250, 75));
+        obstacles.add(new Obstacle(775, 2075, 175, 25));
+
+        // East workshop, service buildings and yard
+        obstacles.add(new Obstacle(2075, 1050, 400, 275));
+        obstacles.add(new Obstacle(2025, 1125, 50, 200));
+        obstacles.add(new Obstacle(2475, 1075, 100, 125));
+        obstacles.add(new Obstacle(2725, 1075, 200, 200));
+        obstacles.add(new Obstacle(2925, 1150, 75, 125));
+        obstacles.add(new Obstacle(2900, 1275, 100, 100));
+        obstacles.add(new Obstacle(2925, 1375, 75, 100));
+        obstacles.add(new Obstacle(2925, 1475, 75, 400));
+        obstacles.add(new Obstacle(2900, 1800, 25, 75));
+        obstacles.add(new Obstacle(2875, 1375, 50, 75));
+        obstacles.add(new Obstacle(2725, 1275, 75, 25));
+        obstacles.add(new Obstacle(2575, 1075, 150, 125));
+        obstacles.add(new Obstacle(2800, 1275, 100, 100));
+        obstacles.add(new Obstacle(2925, 1075, 75, 75));
+
+        // Parked cars
+        obstacles.add(new Obstacle(2625, 1300, 175, 75));
+        obstacles.add(new Obstacle(2775, 1525, 75, 175));
+        obstacles.add(new Obstacle(2600, 1825, 150, 75));
+        obstacles.add(new Obstacle(1425, 1850, 150, 75));
+
+        // South houses, fenced gardens and trees
+        obstacles.add(new Obstacle(1350, 2000, 1650, 400));
+        obstacles.add(new Obstacle(1275, 2050, 75, 350));
+        obstacles.add(new Obstacle(1250, 2150, 25, 250));
+        obstacles.add(new Obstacle(1200, 2250, 50, 150));
+        obstacles.add(new Obstacle(1175, 2325, 25, 75));
+        obstacles.add(new Obstacle(2875, 1875, 125, 100));
+        obstacles.add(new Obstacle(2825, 1950, 50, 25));
+        obstacles.add(new Obstacle(1625, 1975, 1375, 25));
     }
 
 }
