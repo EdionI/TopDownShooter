@@ -27,23 +27,23 @@ public class WeaponDB {
             case "Sniper":
                 return new Weapon(
                         "Sniper", 150, 70,
-                        25, 9, 0.1,
+                        45, 9, 0.1,
                         7,5, 20, 1200,
                         3000, false
                 );
             case "Cannon":
                 return new Weapon(
                         "Cannon", 90, 75,
-                        10, 18, 2.0,
+                        45, 18, 2.0,
                         60, 1, 15, 2000,
                         3500, false
                 );
             case "Paintball":
                 return new Weapon(
-                        "Paintball", 4, 60,
+                        "Paintball", 2, 60,
                         20, 7, 2.5,
                         1,500, 999, 10,
-                        200, true
+                        500, true
                 );
 
 

@@ -69,9 +69,9 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
             hudFont = new Font("Arial", Font.BOLD, 24);
         }
 
-//        pickups.add(new Pickup(2200, 1800, "weapon"));
-//        pickups.add(new Pickup(2100, 1800, "medkit"));
-//        pickups.add(new Pickup(2000, 1800, "ammo"));
+        pickups.add(new Pickup(2200, 1800, "weapon"));
+        pickups.add(new Pickup(2100, 1800, "medkit"));
+        pickups.add(new Pickup(2000, 1800, "ammo"));
 
 //        zombies.add(ZombieDB.spawnZombie("normal", 1300, 900));
 //        zombies.add(ZombieDB.spawnZombie("runner", 1000, 900));
@@ -119,6 +119,8 @@ public class Loja extends JPanel implements KeyListener, ActionListener, MouseMo
             g.setColor(new Color(170, 0, 0));
             g.setFont(new Font("Serif", Font.BOLD, 80));
             g.drawString("YOU DIED", 400, 500);
+            g.setFont(new Font("Serif", Font.BOLD, 30));
+            g.drawString("SCORE: "+points, 400, 550);
         }
         else {
 
